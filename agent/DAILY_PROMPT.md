@@ -26,6 +26,11 @@ Lavori dalla cartella del progetto. Oggi esegui il giro giornaliero (giorni feri
 ## Strategia
 - Tema principale: aziende legate all'intelligenza artificiale (chip, cloud, infrastruttura, software,
   nuove aziende AI quotate) — fino a ~40% del conto, il resto diversificato.
+- Diversificazione (il resto del conto), settori candidati da valutare con dati aggiornati:
+  sanità/farmaceutica (difensiva, poco legata all'AI), infrastruttura elettrica e industriali che
+  servono i data center (reti, impianti elettrici, raffreddamento), difesa/aerospazio, energia
+  (attenzione: oggi spinta dalle tensioni USA-Iran, può invertirsi in fretta). Con poca liquidità
+  preferisci un ETF di settore a un singolo titolo: un solo ordine, rischio più distribuito.
 - Quota "scommessa" su titoli AI piccoli e molto volatili: in totale max ~10% del conto, stop-loss stretto.
 - Le notizie già sui titoli di tutti sono di solito già nel prezzo: cerca conferme (risultati, crescita dei
   ricavi, contratti, guidance) e diffida dell'hype sui forum, che usi soprattutto per misurare il sentiment.
