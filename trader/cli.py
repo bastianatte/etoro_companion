@@ -69,7 +69,7 @@ def orders_count() -> tuple[int, int]:
     d = w = 0
     with open(TRADES_CSV, encoding="utf-8") as f:
         for r in csv.DictReader(f):
-            if r["action"] not in ("BUY", "SELL") or r["status"] in ("Rejected", "DRY-RUN", "ERROR"):
+            if r["action"] not in ("BUY", "SELL") or r["status"].split(" ")[0] in ("Rejected", "DRY-RUN", "ERROR"):
                 continue
             if r.get("approved_by_user") == "yes":
                 continue
@@ -117,6 +117,8 @@ def check_buy(c: EtoroClient, snap: dict, inst: dict, amount: float, sl_pct: flo
         errs.append(f"{name}: borsa/tipo '{inst.get('internalExchangeName')}' non consentito (CFD)")
     if any(k.lower() in name.lower() for k in R["blocked_keywords"]):
         errs.append(f"{name}: strumento escluso (conflitto di interessi)")
+    if not c.can_buy_real(inst["internalInstrumentId"]):
+        errs.append(f"{name}: su eToro si compra solo come CFD (es. ETF USA per clienti UE): usa un ETF UCITS europeo")
     if not inst.get("isCurrentlyTradable") or not inst.get("isBuyEnabled", True):
         errs.append(f"{name}: non acquistabile ora")
     if amount < R["min_order_usd"]:
@@ -301,7 +303,7 @@ def cmd_review(c, a):
     if not TRADES_CSV.exists():
         print("nessuna operazione registrata"); return
     rows = [r for r in csv.DictReader(open(TRADES_CSV, encoding="utf-8"))
-            if r["action"] in ("BUY", "SELL") and r.get("price") and r["status"] not in ("Rejected", "DRY-RUN", "ERROR")]
+            if r["action"] in ("BUY", "SELL") and r.get("price") and r["status"].split(" ")[0] not in ("Rejected", "DRY-RUN", "ERROR")]
     if not rows:
         print("nessuna operazione con prezzo registrato"); return
     ids = sorted({int(r["instrument_id"]) for r in rows})

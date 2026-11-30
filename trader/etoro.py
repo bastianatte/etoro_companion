@@ -113,6 +113,17 @@ class EtoroClient:
             out.extend(block.get("candles", []))
         return out
 
+    def can_buy_real(self, instrument_id: int) -> bool:
+        """True se lo strumento si può comprare come titolo reale (non CFD) senza leva."""
+        d = self._req("POST", "/api/v2/trading/info/eligibility", body={"instrumentIds": [instrument_id]})
+        for e in d.get("eligibilities", []):
+            if not e.get("allowOpenPosition"):
+                return False
+            for lc in e.get("leverageConfigs", []):
+                if lc.get("settlementType") == "real" and lc.get("direction") == "long" and 1 in lc.get("leverageValues", []):
+                    return True
+        return False
+
     # ---------------- Portfolio ----------------
     def portfolio(self) -> dict:
         return self._req("GET", "/api/v1/trading/info/real/pnl")["clientPortfolio"]
