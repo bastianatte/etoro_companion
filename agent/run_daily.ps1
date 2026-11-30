@@ -4,8 +4,18 @@ $ErrorActionPreference = "Continue"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 $env:PYTHONIOENCODING = "utf-8"
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+# L'Utilità di pianificazione non carica il profilo: senza questo "python" apre l'alias del Microsoft Store
+$conda = "$env:USERPROFILE\anaconda3"
+$env:Path = "$conda;$conda\Library\mingw-w64\bin;$conda\Library\usr\bin;$conda\Library\bin;$conda\Scripts;$env:Path"
 New-Item -ItemType Directory -Force "$root\logs" | Out-Null
-$log = "$root\logs\$(Get-Date -Format 'yyyy-MM-dd').log"
+$today = Get-Date -Format 'yyyy-MM-dd'
+$log = "$root\logs\$today.log"
+
+# il diario del giorno viene creato qui: l'agente può solo modificare file esistenti in journal/
+New-Item -ItemType Directory -Force "$root\journal" | Out-Null
+$diary = "$root\journal\$today.md"
+if (-not (Test-Path $diary)) { "# Diario $today`n" | Out-File -Encoding utf8 $diary }
 
 if (Test-Path "$root\STOP") {
     "$(Get-Date -Format s) File STOP presente: giro saltato." | Out-File -Append -Encoding utf8 $log

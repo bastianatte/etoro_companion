@@ -55,7 +55,7 @@ Lavori dalla cartella del progetto. Oggi esegui il giro giornaliero (giorni feri
    `search` (usa il simbolo principale della borsa USA, evita le varianti .RTH/.EUR e i CFD).
 5. Decidi: al massimo pochi ordini, ciascuno con un motivo concreto e verificabile.
 6. Esegui con la CLI. Se un ordine è "WaitingForMarket" va bene: verrà eseguito all'apertura.
-7. Scrivi il diario del giorno in `journal/AAAA-MM-GG.md` (aggiungi in fondo se esiste già) in italiano:
+7. Scrivi il diario del giorno in `journal/AAAA-MM-GG.md` in italiano. Il file esiste già (creato dallo script con il titolo): aggiungi il contenuto con Edit sotto il titolo:
    - riepilogo del conto (valore, variazione rispetto all'ultimo diario)
    - contesto di mercato in 3-5 righe
    - per ogni decisione (anche "nessuna operazione"): cosa, perché, fonti con link
