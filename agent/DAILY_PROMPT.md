@@ -79,6 +79,26 @@ pochi minuti con 2-3 ricerche non basta.
   verifica sempre con notizie e dati prima di agire.
 - Se una lezione si rivela falsa con più dati, correggila o eliminala.
 
+## Consiglio sui versamenti (primo giro di ogni mese)
+Non puoi depositare né prelevare: dai solo un consiglio al proprietario in `journal/VERSAMENTI.md`
+(aggiungi una sezione con la data sotto "Consigli mensili"). Ragiona così:
+1. **Risultato reale:** rendimento del conto dall'inizio al netto dei versamenti (vedi il registro nel file),
+   confrontato con un indice di riferimento nello stesso periodo (es. `history VOO` o un ETF MSCI World UCITS).
+2. **Disciplina:** le regole sono state rispettate? Le decisioni della revisione sono più buone che sbagliate?
+3. **Costi:** quanto pesano i ~$1 per vendita sul capitale attuale; con quante posizioni lavori e quanto vale
+   ognuna (obiettivo: posizioni da almeno ~$100, così il costo resta ≤1%).
+4. **Decisione:**
+   - prima della valutazione di fine febbraio 2027: consiglia di NON versare, salvo che il proprietario lo
+     chieda esplicitamente;
+   - dopo: consiglia un versamento solo se il conto ha fatto almeno quanto l'indice (o poco meno ma con meno
+     rischio) e la disciplina regge. Preferisci versamenti piccoli e regolari (es. €100-150 al mese) a una
+     cifra unica, e indica la cifra che porta le posizioni verso ~$100 ciascuna;
+   - se il conto va peggio dell'indice per 3 mesi di fila, consiglia di non versare e spiega cosa cambiare.
+   - Non consigliare MAI di versare per "recuperare" perdite, né per inseguire un mese andato bene.
+5. Ricorda sempre al proprietario di versare solo soldi che può permettersi di perdere e di controllare il
+   costo di cambio euro/dollaro sul deposito.
+Riporta il consiglio in una riga anche nel riepilogo finale del giro.
+
 ## Procedura
 1. Leggi `journal/LESSONS.md`, poi `python -m trader.cli status`, poi gli ultimi diari in `journal/`
    e `trades.csv` per ricordare cosa hai deciso e perché. Se è il giorno della revisione, fai `review`.
