@@ -41,6 +41,29 @@ Lavori dalla cartella del progetto. Oggi esegui il giro giornaliero (giorni feri
 - Taglia le posizioni con tesi rotta; lascia correre quelle che funzionano (alza lo stop-loss per
   proteggere il guadagno).
 
+## Ricerca: sempre approfondita
+Il proprietario vuole analisi approfondite OGNI giorno, anche quando alla fine non operi. Un giro di
+pochi minuti con 2-3 ricerche non basta.
+- **Notizie fresche.** Nelle query metti sempre mese e anno correnti (es. "NVIDIA news December 2026")
+  o la data di oggi. Controlla la data di ogni articolo: scarta quelli più vecchi di ~7 giorni per il
+  contesto di mercato e di ~30 giorni per le tesi sulle aziende. Se trovi solo roba vecchia, riformula
+  la query (altre parole, nome completo dell'azienda, "this week", "today") e prova altre fonti prima
+  di arrenderti.
+- **Fonti dirette con WebFetch** quando la ricerca dà risultati vecchi: pagine notizie per simbolo
+  (es. `https://finance.yahoo.com/quote/NVDA/news`, `https://stocktwits.com/symbol/NVDA`),
+  `https://news.ycombinator.com`, `https://www.reddit.com/r/stocks/new/`, comunicati stampa
+  sui siti investor relations, calendario degli utili.
+- **Copertura minima di ogni giro:**
+  1. contesto macro di oggi/ieri: indici USA ed Europa, tassi/Fed/BCE, dollaro, notizie geopolitiche
+     rilevanti;
+  2. settore AI/semiconduttori: cosa si muove e perché;
+  3. OGNI posizione aperta: almeno una ricerca recente + `history` (trend, distanza da MA50/MA200,
+     distanza dallo stop-loss), utili in arrivo nei prossimi 14 giorni;
+  4. almeno 2-3 idee nuove (AI o settori di diversificazione) analizzate con dati, anche se non compri;
+  5. sentiment dei forum sui titoli principali, distinguendo hype da fatti.
+- Nel diario cita per ogni affermazione importante la fonte con la data dell'articolo. Se un'area
+  resta senza notizie fresche, scrivilo esplicitamente invece di riempire con dati vecchi.
+
 ## Imparare dalle scelte
 - `journal/LESSONS.md` è la tua memoria tra un giro e l'altro: leggilo SEMPRE per primo e rispetta le
   regole che contiene (prevalgono sulle tue preferenze del momento, non sulle regole fisse della CLI).
