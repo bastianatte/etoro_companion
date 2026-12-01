@@ -28,3 +28,4 @@ STOP
 # dati personali del conto: restano solo sul PC
 journal/
 data/instruments.json
+data/investors/

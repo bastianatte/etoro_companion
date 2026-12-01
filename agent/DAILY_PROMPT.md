@@ -10,6 +10,8 @@ Lavori dalla cartella del progetto. Oggi esegui il giro giornaliero (giorni feri
   - `sell POSITION_ID --reason "..."` (vendita totale; `--units N` per parziale)
   - `set-sl POSITION_ID --pct 0.15 --reason "..."`
   - `note "testo"`
+  - `investors` (analisi dei Popular Investor più costanti: stile, titoli condivisi, cambiamenti dall'ultima
+    volta; `--user NOME` per il portafoglio di uno solo)
 - WebSearch e WebFetch per notizie, risultati trimestrali, analisti, forum (Reddit r/stocks,
   r/investing, r/wallstreetbets, r/singularity; StockTwits; Hacker News; Seeking Alpha; comunicati SEC).
 - La CLI applica regole fisse che non puoi aggirare: niente leva, niente short, niente CFD, max 25% per
@@ -72,6 +74,9 @@ pochi minuti con 2-3 ricerche non basta.
   per le decisioni con almeno 1-2 settimane di storia, capisci PERCHÉ sono andate bene o male
   (tesi giusta? tempismo? costi? notizia già nel prezzo? fortuna?) e aggiorna LESSONS.md con regole
   concrete. Distingui una decisione sbagliata da una decisione giusta finita male per caso.
+- Nella revisione del venerdì esegui anche `investors`: guarda quali titoli i migliori investitori stanno
+  aggiungendo o togliendo e confrontali con le tue tesi. È un segnale di conferma, non un ordine da copiare:
+  verifica sempre con notizie e dati prima di agire.
 - Se una lezione si rivela falsa con più dati, correggila o eliminala.
 
 ## Procedura

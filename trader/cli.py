@@ -324,6 +324,141 @@ def cmd_review(c, a):
     print(f"\nDecisioni buone: {good}  sbagliate: {bad}  (soglia ±2%; giudica solo dopo almeno 1-2 settimane)")
 
 
+INVESTORS_DIR = ROOT / "data" / "investors"
+
+
+def _median(xs):
+    xs = sorted(xs)
+    if not xs:
+        return 0.0
+    m = len(xs) // 2
+    return xs[m] if len(xs) % 2 else (xs[m - 1] + xs[m]) / 2
+
+
+def _investor_portfolio(c, user: str) -> dict:
+    """Portafoglio live di un investitore: pesi per strumento (% del conto), liquidità, uso di stop-loss, età posizioni."""
+    pf = c._req("GET", f"/api/v1/user-info/people/{user}/portfolio/live")
+    weights, ages, with_sl, n = {}, [], 0, 0
+    today = now()
+    for p in pf.get("positions", []):
+        if not p.get("isBuy"):
+            continue
+        n += 1
+        weights[p["instrumentId"]] = weights.get(p["instrumentId"], 0.0) + float(p["investmentPct"])
+        if float(p.get("stopLossRate") or 0) > 0.01:
+            with_sl += 1
+        try:
+            ages.append((today - dt.datetime.fromisoformat(p["openTimestamp"][:19])).days)
+        except (KeyError, ValueError):
+            pass
+    copied = sum(float(s.get("investmentPct", 0)) for s in pf.get("socialTrades", []))
+    invested = sum(weights.values()) + copied
+    return {"weights": weights, "n_positions": n, "n_instruments": len(weights),
+            "cash_pct": max(0.0, 100 - invested), "copy_pct": copied,
+            "sl_pct": with_sl / n if n else 0.0, "median_age_days": _median(ages),
+            "shorts": sum(1 for p in pf.get("positions", []) if not p.get("isBuy"))}
+
+
+def cmd_investors(c, a):
+    """Analizza i Popular Investor più costanti: chi sono, come gestiscono il rischio, cosa tengono in portafoglio."""
+    if a.user:
+        pf = _investor_portfolio(c, a.user)
+        g = c._req("GET", f"/api/v1/user-info/people/{a.user}/gain")
+        print(f"{a.user}: anni " + "  ".join(f"{y['timestamp'][:4]} {y['gain']:+.1f}%" for y in g.get("yearly", [])[-5:]))
+        print(f"  {pf['n_instruments']} strumenti, liquidità {pf['cash_pct']:.0f}%, copy {pf['copy_pct']:.0f}%, "
+              f"posizioni con stop-loss {pf['sl_pct']:.0%}, età mediana posizioni {pf['median_age_days']:.0f} giorni")
+        for iid, w in sorted(pf["weights"].items(), key=lambda kv: -kv[1])[:a.limit]:
+            it = c.instrument_by_id(iid)
+            print(f"  {it['symbol']:<12}{str(it['name'])[:32]:<33}{w:6.2f}%")
+        return
+
+    year = now().year
+    pool = []
+    for page in range(1, a.pool // 100 + 1):
+        d = c._req("GET", "/api/v1/user-info/people/search",
+                   params={"period": "LastYear", "isPopularInvestor": "true", "pageSize": 100, "page": page, "sort": "-copiers"})
+        pool += d.get("items", [])
+    cand = [p for p in pool if p["riskScore"] <= 5 and p["peakToValley"] >= -30 and p["weeksSinceRegistration"] >= 156
+            and p["copiers"] >= 300 and p["highLeveragePct"] == 0 and p["profitableMonthsPct"] >= 55 and p["gain"] > 0]
+    cand.sort(key=lambda p: p["gain"] / max(1.0, -p["peakToValley"]), reverse=True)
+
+    # costanza: gli ultimi 3 anni solari completi devono essere tutti positivi
+    sel = []
+    for p in cand:
+        if len(sel) >= a.top:
+            break
+        yearly = {int(y["timestamp"][:4]): y["gain"] for y in
+                  c._req("GET", f"/api/v1/user-info/people/{p['userName']}/gain").get("yearly", [])}
+        last3 = [yearly.get(y) for y in range(year - 3, year)]
+        if any(v is None or v <= 0 for v in last3):
+            continue
+        cagr = 1.0
+        for v in last3:
+            cagr *= 1 + v / 100
+        p["years"] = last3; p["ytd"] = yearly.get(year); p["cagr3"] = cagr ** (1 / 3) - 1
+        p["pf"] = _investor_portfolio(c, p["userName"])
+        sel.append(p)
+    if not sel:
+        print("nessun investitore supera i filtri"); return
+    N = len(sel)
+
+    print(f"Popular Investor analizzati: {len(pool)} più copiati -> {len(cand)} passano i filtri di rischio -> "
+          f"{N} con gli ultimi 3 anni tutti positivi\n")
+    print(f"{'utente':<18}" + "".join(f"{y:>8}" for y in range(year - 3, year)) + f"{'YTD':>8}{'CAGR3':>7}{'maxDD':>7}"
+          f"{'risk':>5}{'copie':>7}{'strum':>6}{'pesoMed':>8}{'cash':>6}{'SL':>5}{'etàPos':>7}")
+    for p in sel:
+        f = p["pf"]
+        pw = _median(list(f["weights"].values()))
+        print(f"{p['userName'][:17]:<18}" + "".join(f"{v:>+8.1f}" for v in p["years"])
+              + f"{(p['ytd'] or 0):>+8.1f}{p['cagr3']:>7.0%}{p['peakToValley']:>7.1f}{p['riskScore']:>5}{p['copiers']:>7}"
+              f"{f['n_instruments']:>6}{pw:>7.1f}%{f['cash_pct']:>5.0f}%{f['sl_pct']:>5.0%}{f['median_age_days']:>6.0f}g")
+
+    pfs = [p["pf"] for p in sel]
+    all_w = [w for f in pfs for w in f["weights"].values()]
+    print("\nStile medio (mediane):")
+    print(f"  strumenti in portafoglio {_median([f['n_instruments'] for f in pfs]):.0f} | peso tipico di una posizione "
+          f"{_median(all_w):.1f}% (25°-75° perc.: {sorted(all_w)[len(all_w)//4]:.1f}%-{sorted(all_w)[3*len(all_w)//4]:.1f}%)")
+    print(f"  liquidità {_median([f['cash_pct'] for f in pfs]):.0f}% | posizioni con stop-loss {_median([f['sl_pct'] for f in pfs]):.0%}"
+          f" | età mediana delle posizioni {_median([f['median_age_days'] for f in pfs]):.0f} giorni"
+          f" | rendimento annuo composto 3 anni {_median([p['cagr3'] for p in sel]):.0%}")
+
+    agg = {}
+    for f in pfs:
+        for iid, w in f["weights"].items():
+            e = agg.setdefault(iid, {"n": 0, "w": 0.0})
+            e["n"] += 1; e["w"] += w
+    ours = {p["instrumentId"]: p["weight"] for p in snapshot(c)["positions"]}
+    top = sorted(agg.items(), key=lambda kv: (kv[1]["n"], kv[1]["w"]), reverse=True)[:a.limit]
+    print(f"\nTitoli più condivisi (su {N} investitori):")
+    print(f"{'simbolo':<12}{'nome':<32}{'quanti':>7}{'peso medio chi lo ha':>22}{'noi':>7}")
+    snap_rows = []
+    for iid, v in top:
+        it = c.instrument_by_id(iid)
+        us = f"{ours[iid]:.0%}" if iid in ours else "-"
+        print(f"{it['symbol']:<12}{str(it['name'])[:31]:<32}{v['n']:>4}/{N:<2}{v['w'] / v['n']:>21.1f}%{us:>7}")
+    for iid, v in agg.items():
+        snap_rows.append({"instrumentId": iid, "n": v["n"], "w": v["w"]})
+
+    # confronto con l'ultima istantanea salvata: chi entra e chi esce
+    INVESTORS_DIR.mkdir(parents=True, exist_ok=True)
+    prev_files = sorted(f for f in INVESTORS_DIR.glob("*.json") if f.stem != f"{now():%Y-%m-%d}")
+    snapshot_data = {"date": f"{now():%Y-%m-%d}", "investors": [p["userName"] for p in sel], "holdings": snap_rows}
+    (INVESTORS_DIR / f"{now():%Y-%m-%d}.json").write_text(json.dumps(snapshot_data), "utf-8")
+    if prev_files:
+        prev = json.loads(prev_files[-1].read_text("utf-8"))
+        pn = {h["instrumentId"]: h["n"] for h in prev["holdings"]}
+        cn = {h["instrumentId"]: h["n"] for h in snap_rows}
+        moves = sorted(((iid, cn.get(iid, 0) - pn.get(iid, 0)) for iid in set(pn) | set(cn)), key=lambda x: -abs(x[1]))
+        moves = [m for m in moves if abs(m[1]) >= 2][:15]
+        print(f"\nCambiamenti rispetto al {prev['date']} (investitori in più/meno che tengono il titolo; "
+              f"il gruppo può essere cambiato: {len(set(prev['investors']) & set(snapshot_data['investors']))}/{N} in comune):")
+        for iid, dlt in moves:
+            print(f"  {c.instrument_by_id(iid)['symbol']:<12}{dlt:+d}")
+        if not moves:
+            print("  nessun cambiamento rilevante")
+    print("\nNota: rendimenti passati e sopravvivenza (vediamo solo chi è andato bene). Usali come conferma, non da copiare.")
+
+
 def cmd_note(c, a):
     fp = append_daily(f"_{now():%H:%M}_ — {a.text}")
     print(f"nota salvata in {fp}")
@@ -359,6 +494,9 @@ def main():
 
     s = sub.add_parser("note"); s.add_argument("text")
     sub.add_parser("review", help="valuta le decisioni passate")
+    s = sub.add_parser("investors", help="analizza i migliori Popular Investor e cosa tengono")
+    s.add_argument("--top", type=int, default=25); s.add_argument("--pool", type=int, default=500)
+    s.add_argument("--limit", type=int, default=30); s.add_argument("--user", default=None)
 
     a = ap.parse_args()
     # approvazione esplicita dell'utente (solo da sessione interattiva): esclude l'ordine dai limiti giornalieri/settimanali
@@ -367,7 +505,8 @@ def main():
         a.dry_run = False
     c = EtoroClient()
     {"status": cmd_status, "search": cmd_search, "history": cmd_history, "buy": cmd_buy,
-     "sell": cmd_sell, "set-sl": cmd_set_sl, "note": cmd_note, "review": cmd_review}[a.cmd](c, a)
+     "sell": cmd_sell, "set-sl": cmd_set_sl, "note": cmd_note, "review": cmd_review,
+     "investors": cmd_investors}[a.cmd](c, a)
 
 
 if __name__ == "__main__":
