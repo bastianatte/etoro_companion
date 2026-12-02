@@ -10,6 +10,8 @@ import csv
 import datetime as dt
 import json
 
+from pathlib import Path
+
 from trader.etoro import ROOT
 
 JOURNAL = ROOT / "journal"
@@ -163,7 +165,26 @@ def render(c) -> str:
     CHARTS_DIR.mkdir(exist_ok=True)
     out = CHARTS_DIR / f"{dt.date.today().isoformat()}.html"
     out.write_text(html, "utf-8")
-    return str(out)
+    png = _screenshot(out, len(data["positions"]))
+    return f"{out}" + (f" + {png}" if png else " (PNG non creato: browser non trovato)")
+
+
+def _screenshot(page, n_positions: int):
+    """PNG della pagina (tema chiaro) con Edge o Chrome in modalità headless."""
+    import os
+    import subprocess
+    candidates = [Path(os.environ.get(v, "")) / s for v in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")
+                  for s in ("Microsoft/Edge/Application/msedge.exe", "Google/Chrome/Application/chrome.exe")]
+    browser = next((b for b in candidates if b.is_file()), None)
+    if not browser:
+        return None
+    png = page.with_suffix(".png")
+    height = max(1300, 1700 + 52 * (n_positions - 11))
+    subprocess.run([str(browser), "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                    "--blink-settings=preferredColorScheme=1", f"--window-size=1150,{height}",
+                    f"--screenshot={png}", page.resolve().as_uri()],
+                   capture_output=True, timeout=90)
+    return png if png.exists() else None
 
 
 TEMPLATE = r"""<!doctype html>
