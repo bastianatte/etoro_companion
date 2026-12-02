@@ -19,6 +19,8 @@ if (-not (Test-Path $diary)) { "# Diario $today`n" | Out-File -Encoding utf8 $di
 
 if (Test-Path "$root\STOP") {
     "$(Get-Date -Format s) File STOP presente: giro saltato." | Out-File -Append -Encoding utf8 $log
+    # i grafici del giorno si creano comunque
+    python -m trader.cli record 2>&1 | Out-File -Append -Encoding utf8 $log
     exit 0
 }
 
