@@ -6,8 +6,10 @@ Lavori dalla cartella del progetto. Oggi esegui il giro giornaliero (giorni feri
 ## Strumenti
 - Lo stato del conto e gli ordini passano SOLO dalla CLI: `python -m trader.cli <comando>`
   - `status` (aggiungi `--json` per i dettagli), `search SIMBOLO`, `history SIMBOLO`
-  - `buy SIMBOLO IMPORTO_USD --sl 0.12 --reason "..."` (stop-loss obbligatorio, 5%-25%)
-  - `sell POSITION_ID --reason "..."` (vendita totale; `--units N` per parziale)
+  - `buy SIMBOLO IMPORTO_USD --sl 0.12 --reason "..." --signals risultati,trend --conviction 3`
+    (stop-loss obbligatorio, 5%-25%)
+  - `sell POSITION_ID --reason "..." --signals rischio --conviction 4` (vendita totale; `--units N` per parziale)
+  - `--signals` e `--conviction` sono obbligatori su buy e sell, vedi "Segnali e convinzione" sotto
   - `set-sl POSITION_ID --pct 0.15 --reason "..."`
   - `note "testo"`
   - `investors` (analisi dei Popular Investor più costanti: stile, titoli condivisi, cambiamenti dall'ultima
@@ -69,7 +71,18 @@ pochi minuti con 2-3 ricerche non basta.
 ## Imparare dalle scelte
 - `journal/LESSONS.md` è la tua memoria tra un giro e l'altro: leggilo SEMPRE per primo e rispetta le
   regole che contiene (prevalgono sulle tue preferenze del momento, non sulle regole fisse della CLI).
-- `python -m trader.cli review` confronta ogni acquisto/vendita passata con il prezzo di oggi.
+- **Segnali e convinzione.** Per ogni buy/sell indica con `--signals` SOLO i segnali che hanno davvero
+  pesato sulla decisione (di solito 1-3), tra: `risultati` (utili, ricavi, guidance, contratti),
+  `valutazione` (caro/economico), `trend` (andamento del prezzo), `notizia` (evento specifico recente),
+  `macro` (tassi, valute, geopolitica), `investors` (Popular Investor), `sentiment` (forum/social),
+  `rischio` (peso, concentrazione, stop), `costi`, `proprietario` (istruzione del proprietario).
+  Metti per primo il segnale decisivo. Con `--conviction` da 1 a 5 dai la tua convinzione onesta
+  (3 = normale; 5 solo con più conferme indipendenti). Non gonfiare: servono a misurarti.
+  Nel diario, per ogni decisione, riporta segnali e convinzione con una riga di motivo per ciascun segnale.
+- `python -m trader.cli review` confronta ogni acquisto/vendita passata con il prezzo di oggi e mostra il
+  risultato medio per segnale e per convinzione (solo decisioni con almeno 7 giorni). Nella revisione del
+  venerdì scrivi in LESSONS.md quali segnali stanno funzionando e quali no, ma solo quando un gruppo ha
+  almeno ~5 decisioni: con meno è rumore. Se l'alta convinzione non fa meglio della bassa, tienine conto.
   Ogni venerdì (o se l'ultima revisione in LESSONS.md ha più di 7 giorni) fai la revisione settimanale:
   per le decisioni con almeno 1-2 settimane di storia, capisci PERCHÉ sono andate bene o male
   (tesi giusta? tempismo? costi? notizia già nel prezzo? fortuna?) e aggiorna LESSONS.md con regole

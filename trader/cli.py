@@ -29,7 +29,21 @@ JOURNAL_DIR = ROOT / "journal"
 TRADES_CSV = JOURNAL_DIR / "trades.csv"
 STOP_FILE = ROOT / "STOP"
 TRADE_FIELDS = ["timestamp", "action", "symbol", "instrument_id", "position_id", "amount_usd",
-                "units", "stop_loss", "status", "order_id", "reason", "approved_by_user", "price"]
+                "units", "stop_loss", "status", "order_id", "reason", "approved_by_user", "price",
+                "signals", "conviction"]
+# segnali che motivano una decisione (buy/sell): servono a capire, nella revisione, quali funzionano davvero
+SIGNALS = {
+    "risultati": "utili, ricavi, guidance, contratti (fondamentali dell'azienda)",
+    "valutazione": "prezzo caro o economico rispetto a utili e crescita",
+    "trend": "andamento del prezzo: medie mobili, massimi/minimi, momentum (history)",
+    "notizia": "un evento specifico e recente (prodotto, accordo, causa, cambio di CEO...)",
+    "macro": "tassi, inflazione, valute, geopolitica, ciclo del settore",
+    "investors": "cosa fanno i Popular Investor più costanti (comando investors)",
+    "sentiment": "umore dei forum e dei social",
+    "rischio": "gestione del rischio: peso eccessivo, concentrazione, stop, liquidità",
+    "costi": "costi di transazione o posizione troppo piccola",
+    "proprietario": "istruzione esplicita del proprietario",
+}
 
 
 def rules() -> dict:
@@ -42,9 +56,37 @@ def now() -> dt.datetime:
 
 
 # ---------------- Journal ----------------
+def _migrate_trades() -> None:
+    """Aggiunge al giornale le colonne nuove (es. signals, conviction) senza perdere le righe esistenti."""
+    with open(TRADES_CSV, encoding="utf-8") as f:
+        header = f.readline().strip().split(",")
+    if header == TRADE_FIELDS:
+        return
+    with open(TRADES_CSV, encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    with open(TRADES_CSV, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=TRADE_FIELDS)
+        w.writeheader()
+        for r in rows:
+            if not r.get("signals") and r.get("action") in ("BUY", "SELL") and                     (r.get("approved_by_user") == "yes" or "proprietario" in (r.get("reason") or "").lower()):
+                r["signals"] = "proprietario"
+            w.writerow({k: r.get(k) or "" for k in TRADE_FIELDS})
+
+
+def parse_signals(s: str) -> str:
+    sig = [x.strip().lower() for x in s.split(",") if x.strip()]
+    bad = [x for x in sig if x not in SIGNALS]
+    if not sig or bad:
+        sys.exit(f"RIFIUTATO: segnali non validi {bad or '(nessuno)'}. Usa uno o più tra: " +
+                 ", ".join(f"{k} ({v})" for k, v in SIGNALS.items()))
+    return ",".join(dict.fromkeys(sig))
+
+
 def log_trade(row: dict) -> None:
     JOURNAL_DIR.mkdir(exist_ok=True)
     new = not TRADES_CSV.exists()
+    if not new:
+        _migrate_trades()
     with open(TRADES_CSV, "a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=TRADE_FIELDS)
         if new:
@@ -216,7 +258,8 @@ def cmd_buy(c, a):
     tp_rate = round(price * (1 + a.tp), 2) if a.tp else None
     row = {"timestamp": now().isoformat(timespec="seconds"), "action": "BUY", "symbol": inst["internalSymbolFull"],
            "instrument_id": inst["internalInstrumentId"], "amount_usd": a.amount, "stop_loss": sl_rate, "price": price,
-           "reason": a.reason, "approved_by_user": "yes" if a.approved_by_user else ""}
+           "reason": a.reason, "approved_by_user": "yes" if a.approved_by_user else "",
+           "signals": parse_signals(a.signals), "conviction": a.conviction}
     if a.dry_run:
         row["status"] = "DRY-RUN"; log_trade(row)
         print(f"[DRY-RUN] BUY {inst['internalSymbolFull']} ${a.amount:.2f} @~{price} SL {sl_rate} ({-a.sl:.0%})")
@@ -250,7 +293,8 @@ def cmd_sell(c, a):
         sys.exit("RIFIUTATO dalle regole:\n  - " + "\n  - ".join(errs))
     row = {"timestamp": now().isoformat(timespec="seconds"), "action": "SELL", "symbol": p["symbol"],
            "instrument_id": p["instrumentId"], "position_id": p["positionId"], "amount_usd": round(p["value"], 2),
-           "units": a.units or p["units"], "price": p["price"], "reason": a.reason, "approved_by_user": "yes" if a.approved_by_user else ""}
+           "units": a.units or p["units"], "price": p["price"], "reason": a.reason, "approved_by_user": "yes" if a.approved_by_user else "",
+           "signals": parse_signals(a.signals), "conviction": a.conviction}
     if a.dry_run:
         row["status"] = "DRY-RUN"; log_trade(row)
         print(f"[DRY-RUN] SELL {p['symbol']} pos {p['positionId']} valore ${p['value']:.2f} pnl {p['pnlPct']:+.1%}")
@@ -321,7 +365,26 @@ def cmd_review(c, a):
         verdict = "neutro" if abs(score) < 0.02 else ("BUONA" if score > 0 else "SBAGLIATA")
         good += verdict == "BUONA"; bad += verdict == "SBAGLIATA"
         print(f"{r['timestamp'][:10]:<11}{r['action']:<7}{r['symbol']:<9}{px:>11.2f}{now_px:>11.2f}{chg:>+8.1%}{days:>7}  {verdict}")
+        r["_score"], r["_days"] = score, days
     print(f"\nDecisioni buone: {good}  sbagliate: {bad}  (soglia ±2%; giudica solo dopo almeno 1-2 settimane)")
+    _review_by(rows, "segnale", lambda r: [s for s in (r.get("signals") or "").split(",") if s] or ["(non indicato)"])
+    _review_by(rows, "convinzione", lambda r: [r.get("conviction") or "(non indicata)"])
+
+
+def _review_by(rows, label, keys_of):
+    """Risultato medio delle decisioni raggruppate per segnale o convinzione (solo decisioni con >= 7 giorni)."""
+    groups = {}
+    for r in rows:
+        if "_score" not in r or r["_days"] < 7:
+            continue
+        for k in keys_of(r):
+            groups.setdefault(k, []).append(r["_score"])
+    if not groups:
+        print(f"Per {label}: ancora nessuna decisione con almeno 7 giorni di storia.")
+        return
+    print(f"\nPer {label} (decisioni con almeno 7 giorni; risultato = variazione a favore della decisione):")
+    for k, v in sorted(groups.items(), key=lambda kv: -sum(kv[1]) / len(kv[1])):
+        print(f"  {k:<16} n={len(v):<3} medio {sum(v) / len(v):+.1%}  buone {sum(x > 0.02 for x in v)}  sbagliate {sum(x < -0.02 for x in v)}")
 
 
 INVESTORS_DIR = ROOT / "data" / "investors"
@@ -494,10 +557,14 @@ def main():
     s.add_argument("--sl", type=float, required=True, help="stop-loss come frazione sotto il prezzo, es. 0.12")
     s.add_argument("--tp", type=float, default=None, help="take-profit come frazione sopra il prezzo (opzionale)")
     s.add_argument("--reason", required=True)
+    s.add_argument("--signals", required=True, help="segnali che motivano la decisione, separati da virgola: " + ", ".join(SIGNALS))
+    s.add_argument("--conviction", type=int, required=True, choices=range(1, 6), help="convinzione da 1 (bassa) a 5 (alta)")
 
     s = sub.add_parser("sell")
     s.add_argument("position_id"); s.add_argument("--units", type=float, default=None)
     s.add_argument("--reason", required=True)
+    s.add_argument("--signals", required=True, help="segnali che motivano la decisione, separati da virgola: " + ", ".join(SIGNALS))
+    s.add_argument("--conviction", type=int, required=True, choices=range(1, 6), help="convinzione da 1 (bassa) a 5 (alta)")
 
     s = sub.add_parser("set-sl")
     s.add_argument("position_id"); s.add_argument("--pct", type=float, required=True)
