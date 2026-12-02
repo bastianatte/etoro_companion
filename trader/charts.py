@@ -1,4 +1,4 @@
-"""Storico giornaliero del conto e pagina di grafici locale (journal/grafici.html).
+"""Storico giornaliero del conto e pagina di grafici locale (grafici/AAAA-MM-GG.html, una per giorno).
 
 Ogni giro salva le posizioni del giorno in journal/positions.csv. La serie storica si ricostruisce dai prezzi
 di chiusura: il valore di una posizione nel giorno d = valore salvato x chiusura(d) / prezzo salvato, usando
@@ -15,7 +15,7 @@ from trader.etoro import ROOT
 JOURNAL = ROOT / "journal"
 POS_CSV = JOURNAL / "positions.csv"
 DEP_CSV = JOURNAL / "deposits.csv"     # versamenti/prelievi del proprietario: date,amount_usd (prelievo negativo)
-HTML = JOURNAL / "grafici.html"
+CHARTS_DIR = ROOT / "grafici"            # una pagina per giorno, solo sul PC (in .gitignore)
 START = dt.date(2026, 11, 27)          # inizio della gestione autonoma
 BENCH = "SPY"
 POS_FIELDS = ["date", "positionId", "symbol", "instrumentId", "units", "value", "price", "invested", "stopLoss", "opened"]
@@ -160,8 +160,10 @@ def build_data(c) -> dict:
 def render(c) -> str:
     data = build_data(c)
     html = TEMPLATE.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
-    HTML.write_text(html, "utf-8")
-    return str(HTML)
+    CHARTS_DIR.mkdir(exist_ok=True)
+    out = CHARTS_DIR / f"{dt.date.today().isoformat()}.html"
+    out.write_text(html, "utf-8")
+    return str(out)
 
 
 TEMPLATE = r"""<!doctype html>

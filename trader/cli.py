@@ -505,8 +505,8 @@ def main():
 
     s = sub.add_parser("note"); s.add_argument("text")
     sub.add_parser("review", help="valuta le decisioni passate")
-    sub.add_parser("record", help="salva l'istantanea del giorno e aggiorna journal/grafici.html")
-    sub.add_parser("chart", help="rigenera journal/grafici.html")
+    sub.add_parser("record", help="salva l'istantanea del giorno e crea grafici/AAAA-MM-GG.html")
+    sub.add_parser("chart", help="rigenera la pagina di grafici di oggi in grafici/")
     s = sub.add_parser("investors", help="analizza i migliori Popular Investor e cosa tengono")
     s.add_argument("--top", type=int, default=25); s.add_argument("--pool", type=int, default=500)
     s.add_argument("--limit", type=int, default=30); s.add_argument("--user", default=None)
