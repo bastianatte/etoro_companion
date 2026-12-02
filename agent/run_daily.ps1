@@ -38,3 +38,6 @@ $claude = "$env:USERPROFILE\.local\bin\claude.exe"
     --disallowedTools "Read(./.env)" "Read(**/.env)" `
     --no-session-persistence 2>&1 | Out-File -Append -Encoding utf8 $log
 "=== $(Get-Date -Format s) fine giro (exit $LASTEXITCODE) ===" | Out-File -Append -Encoding utf8 $log
+
+# istantanea del giorno + grafici (journal\grafici.html), indipendente dall'agente
+python -m trader.cli record 2>&1 | Out-File -Append -Encoding utf8 $log

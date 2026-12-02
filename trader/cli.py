@@ -459,6 +459,17 @@ def cmd_investors(c, a):
     print("\nNota: rendimenti passati e sopravvivenza (vediamo solo chi è andato bene). Usali come conferma, non da copiare.")
 
 
+def cmd_record(c, a):
+    from trader import charts
+    charts.record(snapshot(c))
+    print(f"istantanea salvata; grafici: {charts.render(c)}")
+
+
+def cmd_chart(c, a):
+    from trader import charts
+    print(f"grafici: {charts.render(c)}")
+
+
 def cmd_note(c, a):
     fp = append_daily(f"_{now():%H:%M}_ — {a.text}")
     print(f"nota salvata in {fp}")
@@ -494,6 +505,8 @@ def main():
 
     s = sub.add_parser("note"); s.add_argument("text")
     sub.add_parser("review", help="valuta le decisioni passate")
+    sub.add_parser("record", help="salva l'istantanea del giorno e aggiorna journal/grafici.html")
+    sub.add_parser("chart", help="rigenera journal/grafici.html")
     s = sub.add_parser("investors", help="analizza i migliori Popular Investor e cosa tengono")
     s.add_argument("--top", type=int, default=25); s.add_argument("--pool", type=int, default=500)
     s.add_argument("--limit", type=int, default=30); s.add_argument("--user", default=None)
@@ -506,7 +519,7 @@ def main():
     c = EtoroClient()
     {"status": cmd_status, "search": cmd_search, "history": cmd_history, "buy": cmd_buy,
      "sell": cmd_sell, "set-sl": cmd_set_sl, "note": cmd_note, "review": cmd_review,
-     "investors": cmd_investors}[a.cmd](c, a)
+     "investors": cmd_investors, "record": cmd_record, "chart": cmd_chart}[a.cmd](c, a)
 
 
 if __name__ == "__main__":
