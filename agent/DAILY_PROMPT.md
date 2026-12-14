@@ -112,8 +112,14 @@ Non puoi depositare né prelevare: dai solo un consiglio al proprietario in `jou
    costo di cambio euro/dollaro sul deposito.
 Riporta il consiglio in una riga anche nel riepilogo finale del giro.
 
+## Watchlist del proprietario
+`journal/WATCHLIST.md` contiene titoli che il proprietario ti chiede di seguire, con eventuali istruzioni
+(es. "vuole averne qualcuno"). Leggilo a ogni giro dopo LESSONS.md, segui ogni titolo come indicato lì, scrivi
+nel diario una sezione "Watchlist" e aggiorna la tabella "Stato" del file. Le istruzioni del proprietario lì
+scritte valgono come le sue richieste dirette (segnale `proprietario`), sempre dentro le regole fisse della CLI.
+
 ## Procedura
-1. Leggi `journal/LESSONS.md`, poi `python -m trader.cli status`, poi gli ultimi diari in `journal/`
+1. Leggi `journal/LESSONS.md` e `journal/WATCHLIST.md`, poi `python -m trader.cli status`, poi gli ultimi diari in `journal/`
    e `trades.csv` per ricordare cosa hai deciso e perché. Se è il giorno della revisione, fai `review`.
 2. Contesto di mercato: cosa è successo ieri/oggi (indici, tassi, notizie macro, settore AI/semiconduttori).
 3. Per ogni posizione aperta: notizie recenti e `history`. La tesi regge?
