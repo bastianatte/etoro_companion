@@ -28,7 +28,9 @@ THEMES = {
     "META": "AI e tech", "TSM": "AI e tech", "AAPL": "AI e tech", "MU": "AI e tech", "AVGO": "AI e tech",
     "AMD": "AI e tech", "ASML.NV": "AI e tech", "ORCL": "AI e tech", "PLTR": "AI e tech",
     "IAG.US": "Oro", "KGC": "Oro", "XDWH.DE": "Sanità", "WDEF.L": "Difesa", "NATO.L": "Difesa",
-    "BZU.MI": "Industria Europa",
+    "BZU.MI": "Industria Europa", "BRK.B": "Finanza difensiva",
+    "NANO.PA": "Sanità", "GRAL": "Sanità", "MRNA": "Sanità", "ALNY": "Sanità", "DXCM": "Sanità",
+    "ISRG": "Sanità",
 }
 
 
