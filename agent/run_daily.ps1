@@ -55,6 +55,7 @@ $started = Get-Date
 
 "=== $(Get-Date -Format s) inizio giro ===" | Out-File -Append -Encoding utf8 $log
 & $claude -p "Esegui il giro giornaliero di oggi ($(Get-Date -Format 'yyyy-MM-dd')). Ora attuale: $(Get-Date -Format 'HH:mm') (ora italiana)." `
+    --model opus --effort high --fallback-model sonnet `
     --append-system-prompt $prompt `
     --permission-mode dontAsk `
     --allowedTools "WebSearch" "WebFetch" "Bash(python -m trader.cli:*)" "Read" "Glob" "Grep" "Edit(journal/**)" `
